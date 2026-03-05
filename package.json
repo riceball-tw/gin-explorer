@@ -1,23 +1,58 @@
 {
   "name": "gin-explorer",
-  "displayName": "gin-explorer",
-  "description": "",
+  "displayName": "Gin Explorer",
+  "description": "Explore and navigate Gin routes in Go workspaces",
   "version": "0.0.1",
   "engines": {
-    "vscode": "^1.109.0"
+    "vscode": "^1.80.0"
   },
   "categories": [
     "Other"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "onLanguage:go",
+    "onStartupFinished"
+  ],
   "main": "./out/extension.js",
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "gin-explorer-container",
+          "title": "Gin Explorer",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "gin-explorer-container": [
+        {
+          "id": "ginExplorer",
+          "icon": "$(link)",
+          "name": "Routes"
+        }
+      ]
+    },
     "commands": [
       {
-        "command": "gin-explorer.helloWorld",
-        "title": "Hello World"
+        "command": "ginExplorer.refresh",
+        "title": "Refresh Routes",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "ginExplorer.openRoute",
+        "title": "Open Route"
       }
-    ]
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "ginExplorer.refresh",
+          "when": "view == ginExplorer",
+          "group": "navigation"
+        }
+      ]
+    }
   },
   "scripts": {
     "vscode:prepublish": "pnpm run compile",
