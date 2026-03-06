@@ -1,71 +1,55 @@
-# gin-explorer README
+# Gin Explorer
 
-This is the README for your extension "gin-explorer". After writing up a brief description, we recommend including the following sections.
+> Go Gin Routes on Sidebar
+
+A VS Code extension that automatically discovers and displays all [Gin](https://github.com/gin-gonic/gin) routes in your Go workspace, making it easy to navigate and explore your API endpoints.
 
 ## Features
 
-Describe specific features of your extension including screenshots of your extension in action. Image paths are relative to this README file.
+- **Automatic Route Discovery**: Scans your Go workspace and detects all Gin route definitions
+- **Organized View**: Displays routes in a dedicated sidebar with HTTP method and path
+- **Quick Navigation**: Click any route to jump directly to its definition in the source code
+- **Real-time Refresh**: Manually refresh the route list to pick up changes
+- **Supports All HTTP Methods**: GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD, and Any
 
-For example if there is an image subfolder under your extension project workspace:
+## Usage
 
-\!\[feature X\]\(images/feature-x.png\)
-
-> Tip: Many popular extensions utilize animations. This is an excellent way to show off your extension! We recommend short, focused animations that are easy to follow.
+1. Open a Go workspace that uses the Gin framework
+2. Click the Gin Explorer icon in the Activity Bar (left sidebar)
+3. View all discovered routes in the Routes panel
+4. Click any route to navigate to its definition
+5. Use the refresh button to update the route list
 
 ## Requirements
 
-If you have any requirements or dependencies, add a section describing those and how to install and configure them.
+- VS Code 1.109.0 or higher
+- A Go workspace with Gin framework routes
 
-## Extension Settings
+## Supported Route Patterns
 
-Include if your extension adds any VS Code settings through the `contributes.configuration` extension point.
+The extension detects Gin routes using the following patterns:
 
-For example:
+```go
+r.GET("/users", handler)
+r.POST("/users", handler)
+router.PUT("/users/:id", handler)
+engine.DELETE("/users/:id", handler)
+```
 
-This extension contributes the following settings:
+## Commands
 
-* `myExtension.enable`: Enable/disable this extension.
-* `myExtension.thing`: Set to `blah` to do something.
+- `Refresh Routes`: Manually refresh the route list to detect new or modified routes
 
 ## Known Issues
 
-Calling out known issues can help limit users opening duplicate issues against your extension.
+- Currently uses regex-based parsing, which may miss complex route definitions
+- Nested route groups may not be fully detected
+- Dynamic route registration may not be captured
 
-## Release Notes
+## Contributing
 
-Users appreciate release notes as you update your extension.
+Found a bug or have a feature request? Please open an issue on [GitHub](https://github.com/riceball-tw/gin-explorer).
 
-### 1.0.0
+## License
 
-Initial release of ...
-
-### 1.0.1
-
-Fixed issue #.
-
-### 1.1.0
-
-Added features X, Y, and Z.
-
----
-
-## Following extension guidelines
-
-Ensure that you've read through the extensions guidelines and follow the best practices for creating your extension.
-
-* [Extension Guidelines](https://code.visualstudio.com/api/references/extension-guidelines)
-
-## Working with Markdown
-
-You can author your README using Visual Studio Code. Here are some useful editor keyboard shortcuts:
-
-* Split the editor (`Cmd+\` on macOS or `Ctrl+\` on Windows and Linux).
-* Toggle preview (`Shift+Cmd+V` on macOS or `Shift+Ctrl+V` on Windows and Linux).
-* Press `Ctrl+Space` (Windows, Linux, macOS) to see a list of Markdown snippets.
-
-## For more information
-
-* [Visual Studio Code's Markdown Support](http://code.visualstudio.com/docs/languages/markdown)
-* [Markdown Syntax Reference](https://help.github.com/articles/markdown-basics/)
-
-**Enjoy!**
+MIT
