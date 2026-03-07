@@ -1,26 +1,20 @@
 import * as vscode from 'vscode';
-import { GinRouteTreeProvider } from './treeProvider';
+import { GinRouteWebviewProvider } from './webviewProvider';
 
 export function activate(context: vscode.ExtensionContext) {
     const rootPath = (vscode.workspace.workspaceFolders && (vscode.workspace.workspaceFolders.length > 0))
         ? vscode.workspace.workspaceFolders[0].uri.fsPath : undefined;
 
-    const ginRouteProvider = new GinRouteTreeProvider(rootPath);
-    vscode.window.registerTreeDataProvider('ginExplorer', ginRouteProvider);
+    const ginRouteProvider = new GinRouteWebviewProvider(context.extensionUri, rootPath);
+    context.subscriptions.push(
+        vscode.window.registerWebviewViewProvider(GinRouteWebviewProvider.viewType, ginRouteProvider)
+    );
 
-    vscode.commands.registerCommand('ginExplorer.refresh', () => {
-        ginRouteProvider.refresh();
-    });
-
-    vscode.commands.registerCommand('ginExplorer.openRoute', (filePath: string, line: number) => {
-        vscode.workspace.openTextDocument(filePath).then(doc => {
-            vscode.window.showTextDocument(doc).then(editor => {
-                const pos = new vscode.Position(line, 0);
-                editor.selection = new vscode.Selection(pos, pos);
-                editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
-            });
-        });
-    });
+    context.subscriptions.push(
+        vscode.commands.registerCommand('ginExplorer.refresh', () => {
+            ginRouteProvider.refresh();
+        })
+    );
 }
 
 export function deactivate() {}

@@ -2,7 +2,7 @@
   "name": "gin-explorer",
   "displayName": "Gin Explorer",
   "description": "Explore and navigate Gin routes in Go workspaces",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "riceball",
   "icon": "images/logo.png",
   "repository": {
@@ -33,6 +33,7 @@
     "views": {
       "gin-explorer-container": [
         {
+          "type": "webview",
           "id": "ginExplorer",
           "icon": "$(link)",
           "name": "Routes"
@@ -44,10 +45,6 @@
         "command": "ginExplorer.refresh",
         "title": "Refresh Routes",
         "icon": "$(refresh)"
-      },
-      {
-        "command": "ginExplorer.openRoute",
-        "title": "Open Route"
       }
     ],
     "menus": {

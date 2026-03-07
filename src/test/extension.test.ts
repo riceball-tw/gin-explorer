@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
 
-import { GinRouteTreeProvider } from '../treeProvider';
+import { GinRouteWebviewProvider } from '../webviewProvider';
 
 function replaceProperty<T extends object, K extends keyof T>(
 	target: T,
@@ -33,24 +33,16 @@ suite('Extension Test Suite', () => {
 		}
 	});
 
-	test('GinRouteTreeProvider returns empty list when workspace root is undefined', async () => {
-		const provider = new GinRouteTreeProvider(undefined);
-		const children = await provider.getChildren();
-		assert.deepStrictEqual(children, []);
-	});
-
-	test('GinRouteTreeProvider parses and sorts Gin routes from Go files', async () => {
+	test('GinRouteWebviewProvider loads routes and renders route ids in html', async () => {
 		const goText = [
 			'package main',
 			'func setup(r *gin.Engine) {',
-			'\tr.POST("/z", createZ)',
-			'\tapi := r.Group("/v1")',
-			'\tapi.GET("/a", getA)',
-			'\tapi.Any("/m", anyM)',
+			'\tr.OPTIONS("/health", health)',
+			'\tr.Any("/wildcard", wild)',
 			'}',
 		].join('\n');
 
-		const fakeUri = vscode.Uri.file('/tmp/mock-routes.go');
+		const fakeUri = vscode.Uri.file('/tmp/webview-routes.go');
 		const fakeDocument = {
 			getText: () => goText,
 			positionAt: (offset: number) => {
@@ -62,47 +54,78 @@ suite('Extension Test Suite', () => {
 		restoreFns.push(replaceProperty(vscode.workspace, 'findFiles', async () => [fakeUri]));
 		restoreFns.push(replaceProperty(vscode.workspace, 'openTextDocument', async () => fakeDocument));
 
-		const provider = new GinRouteTreeProvider('/tmp/workspace');
-		const children = await provider.getChildren();
+		const provider = new GinRouteWebviewProvider(vscode.Uri.file('/tmp/ext'), '/tmp/workspace') as unknown as {
+			_loadRoutes: () => Promise<void>;
+			_getHtmlForWebview: () => string;
+			_getMethodColor: (method: string) => string;
+			_routes: Array<{ label: string }>;
+		};
 
-		assert.strictEqual(children.length, 3);
-		assert.deepStrictEqual(children.map(item => item.label), [
-			'ANY /m',
-			'GET /a',
-			'POST /z',
-		]);
-		assert.deepStrictEqual(children.map(item => item.lineNumber), [6, 5, 3]);
-		assert.deepStrictEqual(children.map(item => item.command?.arguments?.[1]), [5, 4, 2]);
-		assert.ok(children.every(item => item.command?.command === 'ginExplorer.openRoute'));
+		await provider._loadRoutes();
+		assert.deepStrictEqual(provider._routes.map(r => r.label), ['/health', '/wildcard']);
+
+		const html = provider._getHtmlForWebview();
+		assert.ok(html.includes('OPTIONS webview-routes.go:2'));
+		assert.ok(html.includes('ANY webview-routes.go:3'));
+		assert.ok(html.includes('route.line + 1'));
+		assert.strictEqual(provider._getMethodColor('DELETE'), '#f14c4c');
+		assert.strictEqual(provider._getMethodColor('WHATEVER'), '#808080');
 	});
 
-	test('extension commands are available and openRoute jumps to requested line', async () => {
-		let shownDocument: vscode.TextDocument | undefined;
-		const fakeDocument = {
-			uri: vscode.Uri.file('/tmp/open-route.go'),
+	test('GinRouteWebviewProvider excludes _test.go files from route discovery', async () => {
+		const mainGoText = [
+			'package main',
+			'func setup(r *gin.Engine) {',
+			'\tr.GET("/users", getUsers)',
+			'}',
+		].join('\n');
+
+		const testGoText = [
+			'package main',
+			'func setup(r *gin.Engine) {',
+			'\tr.GET("/test-users", getTestUsers)',
+			'}',
+		].join('\n');
+
+		const mainUri = vscode.Uri.file('/tmp/main-routes.go');
+		const testUri = vscode.Uri.file('/tmp/main-routes_test.go');
+
+		const fakeDocumentMain = {
+			getText: () => mainGoText,
+			positionAt: (offset: number) => {
+				const linesBefore = mainGoText.slice(0, offset).split('\n').length - 1;
+				return new vscode.Position(linesBefore, 0);
+			},
 		} as unknown as vscode.TextDocument;
 
-		const fakeEditor = {
-			selection: undefined as unknown as vscode.Selection,
-			revealRange: () => undefined,
-		} as unknown as vscode.TextEditor;
+		const fakeDocumentTest = {
+			getText: () => testGoText,
+			positionAt: (offset: number) => {
+				const linesBefore = testGoText.slice(0, offset).split('\n').length - 1;
+				return new vscode.Position(linesBefore, 0);
+			},
+		} as unknown as vscode.TextDocument;
 
-		restoreFns.push(replaceProperty(vscode.workspace, 'openTextDocument', async () => {
-			shownDocument = fakeDocument;
-			return fakeDocument;
-		}));
-		restoreFns.push(replaceProperty(vscode.window, 'showTextDocument', async () => fakeEditor));
+		const openTextDocumentMock = async (uri: vscode.Uri | string) => {
+			const path = typeof uri === 'string' ? uri : uri.fsPath;
+			if (path.endsWith('_test.go')) {
+				return fakeDocumentTest;
+			}
+			return fakeDocumentMain;
+		};
 
-		const commands = await vscode.commands.getCommands(true);
-		assert.ok(commands.includes('ginExplorer.refresh'));
-		assert.ok(commands.includes('ginExplorer.openRoute'));
+		restoreFns.push(replaceProperty(vscode.workspace, 'findFiles', async () => [mainUri, testUri]));
+		restoreFns.push(replaceProperty(vscode.workspace, 'openTextDocument', openTextDocumentMock as any));
 
-		await vscode.commands.executeCommand('ginExplorer.refresh');
-		await vscode.commands.executeCommand('ginExplorer.openRoute', '/tmp/open-route.go', 2);
+		const provider = new GinRouteWebviewProvider(vscode.Uri.file('/tmp/ext'), '/tmp/workspace') as unknown as {
+			_loadRoutes: () => Promise<void>;
+			_routes: Array<{ label: string; fileName: string }>;
+		};
 
-		await new Promise(resolve => setTimeout(resolve, 0));
+		await provider._loadRoutes();
 
-		assert.strictEqual(shownDocument?.uri.fsPath, '/tmp/open-route.go');
-		assert.strictEqual(fakeEditor.selection.active.line, 2);
+		assert.strictEqual(provider._routes.length, 1);
+		assert.strictEqual(provider._routes[0].label, '/users');
+		assert.strictEqual(provider._routes[0].fileName, 'main-routes.go');
 	});
 });
