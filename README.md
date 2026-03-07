@@ -1,5 +1,7 @@
 # Gin Explorer
 
+![Preview](./images/logo.png)
+
 > Go Gin Routes on Sidebar
 
 A VS Code extension that automatically discovers and displays all [Gin](https://github.com/gin-gonic/gin) routes in your Go workspace, making it easy to navigate and explore your API endpoints.
